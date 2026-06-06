@@ -1,0 +1,872 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SOS Sono Kids - A Estrela da Coragem</title>
+  
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- React & ReactDOM CDN -->
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <style>
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+    
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-in {
+      animation: fadeIn 0.4s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen py-4 md:py-8 px-4 flex justify-center items-start">
+
+  <!-- Container Principal Montado pelo React -->
+  <div id="root" class="w-full max-w-md bg-white rounded-3xl shadow-2xl border border-slate-100 overflow-hidden"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect, useRef } = React;
+
+    const Icons = {
+      Moon: () => (
+        <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+      ),
+      Check: () => (
+        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+      ),
+      Volume: ({ enabled }) => (
+        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          {enabled ? (
+            <>
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+              <path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/>
+            </>
+          ) : (
+            <>
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+              <line x1="22" x2="16" y1="9" y2="15"/><line x1="16" x2="22" y1="9" y2="15"/>
+            </>
+          )}
+        </svg>
+      ),
+      Headphones: () => (
+        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg>
+      ),
+      History: () => (
+        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg>
+      ),
+      Heart: ({ fill = "none" }) => (
+        <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill={fill} stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>
+      ),
+      Info: () => (
+        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>
+      ),
+      ShieldAlert: () => (
+        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14_A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" x2="12" y1="9" y2="13"/><line x1="12" x2="12" y1="17" y2="17"/></svg>
+      ),
+      ChevronRight: () => (
+        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+      ),
+      BookOpen: () => (
+        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+      ),
+      Sparkles: () => (
+        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></svg>
+      )
+    };
+
+    const DAILY_FRASES = [
+      "A coragem não é a ausência de medo, mas sim a certeza de que estão seguros e amparados juntos.",
+      "O sono é o momento em que os super-heróis recarregam as suas baterias. Durmam bem.",
+      "As estrelas no céu brilham para guiar os vossos sonhos. Deixem que a paz da noite assuma o comando.",
+      "O abraço de hoje foi o vosso porto seguro. Que a noite traga um sono tranquilo e reparador.",
+      "Mais um dia de descobertas superado. Agora, descansem a mente e desfrutem do silêncio da noite.",
+      "Vocês recarregaram o vosso Escudo da Coragem. Nada vos pode incomodar durante este descanso especial.",
+      "Sintam o aconchego dos lençóis e o amor que vos rodeia. Uma excelente noite para toda a família."
+    ];
+
+    function App() {
+      const [step, setStep] = useState('welcome'); // 'welcome', 'breathing', 'complete'
+      const [soundEnabled, setSoundEnabled] = useState(false);
+      const [largeText, setLargeText] = useState(false);
+      
+      // Controlo do Protocolo Infantil 3x6 (Flor & Vela)
+      const [currentSeries, setCurrentSeries] = useState(1);
+      const [currentCycle, setCurrentCycle] = useState(1);
+      const [breathePhase, setBreathePhase] = useState('Preparar'); // 'Inspira', 'Solta', 'Pausa'
+      const [breatheSeconds, setBreatheSeconds] = useState(0);
+
+      // Registo Quinzenal (15 dias de sucesso)
+      const [diaryDays, setDiaryDays] = useState(Array(15).fill(false));
+
+      // Checklist dos Superpoderes Diários
+      const [kidsChecklist, setKidsChecklist] = useState([
+        { id: 1, label: "Bebi a poção mágica da hidratação (água)", checked: false },
+        { id: 2, label: "Fiz o sopro do dragãozinho protetor no app", checked: false },
+        { id: 3, label: "Dei um super abraço de urso na mamã ou no papá", checked: false },
+        { id: 4, label: "Deixei o tablet/celular a dormir na gaveta", checked: false }
+      ]);
+
+      // Web Audio API Refs
+      const audioCtxRef = useRef(null);
+      const backgroundSynthRef = useRef(null);
+      const backgroundGainRef = useRef(null);
+      const cycleIntervalRef = useRef(null);
+      const canvasRef = useRef(null);
+      const animationFrameRef = useRef(null);
+
+      // Carregar diário de consistência
+      useEffect(() => {
+        const savedDiary = localStorage.getItem('sos_ans_kids_diary_v2');
+        if (savedDiary) {
+          setDiaryDays(JSON.parse(savedDiary));
+        }
+      }, []);
+
+      const saveDiary = (updatedDiary) => {
+        setDiaryDays(updatedDiary);
+        localStorage.setItem('sos_ans_kids_diary_v2', JSON.stringify(updatedDiary));
+      };
+
+      // Inicialização do Motor de Áudio (Drone 432Hz + Tons de Melodia)
+      const initAudioEngine = () => {
+        try {
+          if (!audioCtxRef.current) {
+            audioCtxRef.current = new (window.AudioContext || window.webkitAudioContext)();
+          }
+          const ctx = audioCtxRef.current;
+          if (ctx.state === 'suspended') {
+            ctx.resume();
+          }
+
+          // Drone contínuo relaxante de fundo
+          if (!backgroundSynthRef.current) {
+            const osc1 = ctx.createOscillator();
+            const osc2 = ctx.createOscillator();
+            const gainNode = ctx.createGain();
+
+            osc1.type = 'sine';
+            osc1.frequency.setValueAtTime(108, ctx.currentTime); // Sub-harmónico suave (432Hz/4)
+            
+            osc2.type = 'sine';
+            osc2.frequency.setValueAtTime(132, ctx.currentTime); // Sub-harmónico do Solfeggio 528Hz (528Hz/4)
+
+            gainNode.gain.setValueAtTime(0.0, ctx.currentTime);
+            gainNode.connect(ctx.destination);
+
+            osc1.connect(gainNode);
+            osc2.connect(gainNode);
+
+            osc1.start();
+            osc2.start();
+
+            backgroundSynthRef.current = { osc1, osc2 };
+            backgroundGainRef.current = gainNode;
+          }
+
+          if (soundEnabled) {
+            backgroundGainRef.current.gain.linearRampToValueAtTime(0.2, ctx.currentTime + 1.5);
+          } else {
+            backgroundGainRef.current.gain.linearRampToValueAtTime(0, ctx.currentTime + 0.5);
+          }
+        } catch (e) {
+          console.log("AudioContext bloqueado pelo ecrã.");
+        }
+      };
+
+      // Carrilhão / Chimes de Spa (Arpejo de fadas ao mudar de fase)
+      const playGuidedTone = (freqs, duration) => {
+        if (!soundEnabled || !audioCtxRef.current) return;
+        try {
+          const ctx = audioCtxRef.current;
+          freqs.forEach((freq, index) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, ctx.currentTime + (index * 0.1));
+
+            gain.gain.setValueAtTime(0.15, ctx.currentTime + (index * 0.1));
+            gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + (index * 0.1) + duration);
+
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+
+            osc.start(ctx.currentTime + (index * 0.1));
+            osc.stop(ctx.currentTime + (index * 0.1) + duration);
+          });
+        } catch (e) {
+          console.log("Erro no sintetizador infantil.");
+        }
+      };
+
+      // Sincronizar ativação sonora
+      useEffect(() => {
+        if (step === 'breathing') {
+          initAudioEngine();
+        }
+        return () => {
+          if (backgroundGainRef.current && audioCtxRef.current) {
+            backgroundGainRef.current.gain.setValueAtTime(0, audioCtxRef.current.currentTime);
+          }
+        };
+      }, [soundEnabled, step]);
+
+      // Alternar itens do checklist infantil
+      const toggleChecklist = (id) => {
+        setKidsChecklist(
+          kidsChecklist.map(item => item.id === id ? { ...item, checked: !item.checked } : item)
+        );
+      };
+
+      const toggleDiaryDay = (index) => {
+        const updated = [...diaryDays];
+        updated[index] = !updated[index];
+        saveDiary(updated);
+      };
+
+      // Iniciar o Exercício Clínico Kids
+      const startExercise = () => {
+        setStep('breathing');
+        setCurrentSeries(1);
+        setCurrentCycle(1);
+        runBreathingSequence(1, 1);
+      };
+
+      // Loop do sequenciador infantil 3x6 (Flor & Vela)
+      const runBreathingSequence = async (series, cycle) => {
+        if (series > 3) {
+          finishExercise();
+          return;
+        }
+
+        // FASE 1: CHEIRA A FLOR (3 segundos)
+        setBreathePhase('Inspira');
+        setBreatheSeconds(3);
+        playGuidedTone([392, 440, 523], 0.6); // Arpejo ascendente alegre
+        await countdown(3);
+
+        // FASE 2: SOPRA A VELA (6 segundos)
+        setBreathePhase('Solta');
+        setBreatheSeconds(6);
+        playGuidedTone([523, 440, 392, 329], 0.8); // Arpejo descendente relaxante
+        await countdown(6);
+
+        // Avançar ciclo ou série
+        if (cycle < 10) {
+          setCurrentCycle(cycle + 1);
+          runBreathingSequence(series, cycle + 1);
+        } else {
+          // Completou uma série de 10 respirações
+          if (series < 3) {
+            // Pausa Fisiológica Infantil de 8 segundos
+            setBreathePhase('Pausa');
+            setBreatheSeconds(8);
+            playGuidedTone([261, 329, 392], 0.5);
+            await countdown(8);
+
+            setCurrentSeries(series + 1);
+            setCurrentCycle(1);
+            runBreathingSequence(series + 1, 1);
+          } else {
+            // Conclusão total das 3 séries (30 ciclos)
+            finishExercise();
+          }
+        }
+      };
+
+      // Promessa do contador regressivo
+      const countdown = (seconds) => {
+        return new Promise((resolve) => {
+          let count = seconds;
+          cycleIntervalRef.current = setInterval(() => {
+            count--;
+            setBreatheSeconds(count);
+            if (count <= 0) {
+              clearInterval(cycleIntervalRef.current);
+              resolve();
+            }
+          }, 1000);
+        });
+      };
+
+      const cancelExercise = () => {
+        if (cycleIntervalRef.current) clearInterval(cycleIntervalRef.current);
+        if (backgroundGainRef.current && audioCtxRef.current) {
+          backgroundGainRef.current.gain.setValueAtTime(0, audioCtxRef.current.currentTime);
+        }
+        setStep('welcome');
+      };
+
+      const finishExercise = () => {
+        if (cycleIntervalRef.current) clearInterval(cycleIntervalRef.current);
+        if (backgroundGainRef.current && audioCtxRef.current) {
+          backgroundGainRef.current.gain.setValueAtTime(0, audioCtxRef.current.currentTime);
+        }
+
+        // Marcar checklist "Sopro do dragãozinho" como concluído
+        setKidsChecklist(
+          kidsChecklist.map(item => item.id === 2 ? { ...item, checked: true } : item)
+        );
+
+        // Marcar automaticamente o primeiro dia disponível no Diário Quinzenal
+        const firstUncheckedIndex = diaryDays.findIndex(day => day === false);
+        if (firstUncheckedIndex !== -1) {
+          const updatedDiary = [...diaryDays];
+          updatedDiary[firstUncheckedIndex] = true;
+          saveDiary(updatedDiary);
+        }
+
+        setStep('complete');
+      };
+
+      // Desenhar Estrela Guia no centro com expressões faciais simples
+      const drawStarCharacter = (ctx, cx, cy, spikes, outerRadius, innerRadius, color, phase) => {
+        ctx.beginPath();
+        let rot = Math.PI / 2 * 3;
+        let x = cx;
+        let y = cy;
+        let stepAngle = Math.PI / spikes;
+
+        ctx.moveTo(cx, cy - outerRadius);
+        for (let i = 0; i < spikes; i++) {
+          x = cx + Math.cos(rot) * outerRadius;
+          y = cy + Math.sin(rot) * outerRadius;
+          ctx.lineTo(x, y);
+          rot += stepAngle;
+
+          x = cx + Math.cos(rot) * innerRadius;
+          y = cy + Math.sin(rot) * innerRadius;
+          ctx.lineTo(x, y);
+          rot += stepAngle;
+        }
+        ctx.lineTo(cx, cy - outerRadius);
+        ctx.closePath();
+        ctx.fillStyle = color;
+        ctx.fill();
+
+        // Expressões dos olhos e boca baseados na fase respiratória
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 3;
+        ctx.lineCap = 'round';
+
+        if (phase === 'Inspira') {
+          // Olhos abertos e brilhantes de admiração
+          ctx.fillStyle = '#0f172a';
+          ctx.beginPath();
+          ctx.arc(cx - 15, cy - 5, 5, 0, Math.PI * 2);
+          ctx.arc(cx + 15, cy - 5, 5, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Boca em círculo de inspiração ("Oh")
+          ctx.beginPath();
+          ctx.arc(cx, cy + 12, 6, 0, Math.PI * 2);
+          ctx.stroke();
+        } else if (phase === 'Solta') {
+          // Olhos fechados e felizes (linhas curvas de alívio)
+          ctx.beginPath();
+          ctx.arc(cx - 15, cy - 5, 6, Math.PI, 0, false);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.arc(cx + 15, cy - 5, 6, Math.PI, 0, false);
+          ctx.stroke();
+
+          // Boca sorridente amigável
+          ctx.beginPath();
+          ctx.arc(cx, cy + 10, 8, 0, Math.PI);
+          ctx.stroke();
+        } else {
+          // Olhos tranquilos
+          ctx.fillStyle = '#0f172a';
+          ctx.beginPath();
+          ctx.arc(cx - 15, cy - 5, 4, 0, Math.PI * 2);
+          ctx.arc(cx + 15, cy - 5, 4, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Boca sorridente sutil
+          ctx.beginPath();
+          ctx.arc(cx, cy + 8, 6, 0, Math.PI);
+          ctx.stroke();
+        }
+      };
+
+      // Animação do Canvas com Estrelas Neon
+      useEffect(() => {
+        if (step !== 'breathing' || !canvasRef.current) return;
+        const canvas = canvasRef.current;
+        const ctx = canvas.getContext('2d');
+        let width = canvas.width = canvas.offsetWidth;
+        let height = canvas.height = canvas.offsetHeight;
+
+        // Fundo espacial cintilante estático
+        const stars = Array.from({ length: 40 }).map(() => ({
+          x: Math.random() * width,
+          y: Math.random() * height,
+          size: Math.random() * 2 + 1,
+          twinkle: Math.random() * 0.05 + 0.01,
+          alpha: Math.random()
+        }));
+
+        // Partículas mágicas do Escudo
+        let particles = [];
+
+        const handleResize = () => {
+          if (!canvas) return;
+          width = canvas.width = canvas.offsetWidth;
+          height = canvas.height = canvas.offsetHeight;
+        };
+        window.addEventListener('resize', handleResize);
+
+        const drawKidsUniverse = () => {
+          ctx.fillStyle = '#090d1f'; // Fundo espacial indigo escuro
+          ctx.fillRect(0, 0, width, height);
+
+          // Twinkle das estrelas passivas
+          stars.forEach(s => {
+            s.alpha += s.twinkle;
+            if (s.alpha > 1 || s.alpha < 0) s.twinkle = -s.twinkle;
+            ctx.fillStyle = `rgba(255, 255, 255, ${Math.max(0.1, s.alpha)})`;
+            ctx.fillRect(s.x, s.y, s.size, s.size);
+          });
+
+          const cx = width / 2;
+          const cy = height / 2;
+
+          // Gestão de partículas neon dinâmicas
+          if (breathePhase === 'Inspira') {
+            // Puxar energia mágica para o centro (Cheirar a flor)
+            if (Math.random() < 0.3) {
+              const angle = Math.random() * Math.PI * 2;
+              const r = Math.max(width, height) / 2;
+              particles.push({
+                x: cx + Math.cos(angle) * r,
+                y: cy + Math.sin(angle) * r,
+                vx: -Math.cos(angle) * 3,
+                vy: -Math.sin(angle) * 3,
+                size: Math.random() * 3 + 2,
+                color: '#fef08a' // Fagulhas douradas
+              });
+            }
+          } else if (breathePhase === 'Solta') {
+            // Explodir magia para expandir o escudo (Soprar a vela)
+            if (Math.random() < 0.5) {
+              const angle = Math.random() * Math.PI * 2;
+              const speed = Math.random() * 4 + 2;
+              particles.push({
+                x: cx,
+                y: cy,
+                vx: Math.cos(angle) * speed,
+                vy: Math.sin(angle) * speed,
+                size: Math.random() * 4 + 2,
+                color: '#38bdf8' // Estrelas azul celeste
+              });
+            }
+          }
+
+          particles.forEach((p, idx) => {
+            p.x += p.vx;
+            p.y += p.vy;
+            ctx.fillStyle = p.color;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Remover se chegar perto do centro na inspiração, ou sair do ecrã na exalação
+            const dist = Math.hypot(p.x - cx, p.y - cy);
+            if ((breathePhase === 'Inspira' && dist < 30) || dist > Math.max(width, height)) {
+              particles.splice(idx, 1);
+            }
+          });
+
+          // Desenhar o Escudo de Proteção Neon com Sombra de Alta Fidelidade
+          ctx.strokeStyle = breathePhase === 'Solta' ? '#38bdf8' : 'rgba(99, 102, 241, 0.4)';
+          ctx.lineWidth = breathePhase === 'Solta' ? 5 : 2;
+          ctx.shadowBlur = breathePhase === 'Solta' ? 20 : 0;
+          ctx.shadowColor = '#38bdf8';
+          ctx.beginPath();
+          ctx.arc(cx, cy, 65, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.shadowBlur = 0; // Resetar sombra
+
+          // Desenhar o Personagem Estrela Guia no centro
+          const starColor = breathePhase === 'Inspira' ? '#fde047' : '#fef08a';
+          drawStarCharacter(ctx, cx, cy, 5, 28, 12, starColor, breathePhase);
+
+          animationFrameRef.current = requestAnimationFrame(drawKidsUniverse);
+        };
+
+        drawKidsUniverse();
+
+        return () => {
+          window.removeEventListener('resize', handleResize);
+          if (animationFrameRef.current) {
+            cancelAnimationFrame(animationFrameRef.current);
+          }
+        };
+      }, [step, breathePhase]);
+
+      const resetDiary = () => {
+        saveDiary(Array(15).fill(false));
+      };
+
+      const currentDayOfWeek = new Date().getDay();
+      const randomPhrase = DAILY_FRASES[currentDayOfWeek] || DAILY_FRASES[0];
+
+      return (
+        <div className="w-full flex flex-col relative bg-white">
+          
+          {/* CABEÇALHO DO APP */}
+          <div className="bg-gradient-to-r from-slate-950 via-indigo-950 to-slate-950 text-white p-5 border-b border-indigo-900/40 flex justify-between items-center">
+            <div className="flex items-center gap-2">
+              <span className="text-rose-500"><Icons.Heart fill="currentColor" /></span>
+              <div>
+                <h1 className="text-base font-extrabold tracking-tight">SOS Sono Kids</h1>
+                <p className="text-[9px] text-indigo-300 font-bold uppercase tracking-wider mt-0.5">A Estrela da Coragem</p>
+              </div>
+            </div>
+            <div className="bg-indigo-50/15 border border-indigo-50/30 text-indigo-300 text-[9px] px-2.5 py-1 rounded-full font-bold uppercase tracking-wider flex items-center gap-1.5 font-sans">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+              Sincronia Vagal Ativa
+            </div>
+          </div>
+
+          <div className="p-5 space-y-5">
+
+            {/* CARD DO VÍDEO EXPLICATIVO PARA OS PAIS */}
+            <div className="bg-white border border-indigo-50 rounded-2xl p-4 flex items-center justify-between shadow-sm">
+              <div className="flex items-center gap-3 text-left">
+                <div className="p-2.5 bg-rose-500 text-white rounded-xl shadow-sm">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polygon points="6 3 20 12 6 21 6 3"/></svg>
+                </div>
+                <div>
+                  <h4 className="text-xs font-bold text-slate-900">Como acalmar a criança antes de dormir?</h4>
+                  <p className="text-[10px] text-slate-500">Assista à orientação para os Pais (1 min)</p>
+                </div>
+              </div>
+              <a 
+                href="https://youtu.be/B2w9LBJZnCg" 
+                target="_blank" 
+                rel="noopener noreferrer"
+                className="text-xs text-rose-500 font-extrabold hover:underline"
+              >
+                Assistir ▾
+              </a>
+            </div>
+
+            {/* ETAPA 1: APRESENTAÇÃO E ROTEIRO DO JOGO */}
+            {step === 'welcome' && (
+              <div className="space-y-5 animate-fade-in">
+                
+                {/* Introdução do Jogo */}
+                <div className="text-center py-4 space-y-3 max-w-sm mx-auto">
+                  <div className="w-12 h-12 bg-indigo-50 text-indigo-600 rounded-2xl flex items-center justify-center mx-auto border border-indigo-100 shadow-sm">
+                    <Icons.Sparkles />
+                  </div>
+                  <h2 className={`font-black text-slate-900 tracking-tight transition-all ${largeText ? 'text-3xl' : 'text-2xl'}`}>O Escudo da Coragem 🛡️✨</h2>
+                  <p className={`text-slate-600 leading-relaxed transition-all ${largeText ? 'text-sm' : 'text-xs'}`}>
+                    Vamos transformar a hora de dormir numa grande missão protetora! Ajude o seu filho a recarregar o <strong>Escudo de Coragem</strong> na tela para afastar as nuvens da agitação e as preocupações bobas do dia.
+                  </p>
+                  
+                  <div className="flex justify-center">
+                    <button
+                      onClick={() => setLargeText(!largeText)}
+                      className="text-xs text-slate-505 font-bold border border-slate-200 px-3 py-1 rounded-lg hover:bg-slate-50 transition"
+                    >
+                      {largeText ? "Letra Padrão" : "Aumentar Letra 🔍"}
+                    </button>
+                  </div>
+                </div>
+
+                {/* Manual Secreto da Mamãe e do Papai (Card Branco de Alto Contraste) */}
+                <div className="white-box p-5 border border-slate-150 rounded-2xl bg-white space-y-3">
+                  <h3 className={`font-extrabold text-indigo-950 uppercase tracking-wider flex items-center gap-1.5 transition-all ${largeText ? 'text-sm' : 'text-xs'}`}>
+                    <Icons.BookOpen />
+                    Manual de Co-Regulação dos Pais
+                  </h3>
+                  <div className={`bg-indigo-50/40 p-4 rounded-xl space-y-2 border border-indigo-100/50 leading-relaxed transition-all ${largeText ? 'text-sm' : 'text-xs'}`}>
+                    <p className="font-bold">Diga estas palavras com voz suave e muito mansa para o seu filho:</p>
+                    <p className="italic">"Filho, na próxima tela vai aparecer uma estrelinha mágica de verdade! Ela precisa da nossa ajuda para carregar o seu escudo brilhante. Vamos treinar antes de começar? Primeiro, cheira a florzinha devagar pelo nariz... agora sopra a velinha bem devagar pela boca. Na próxima tela, você vai soprar direto para a estrelinha para enviar a sua coragem para ela. Muito bem!"</p>
+                  </div>
+                </div>
+
+                {/* Checklist dos Superpoderes Diários */}
+                <div className="p-5 border border-slate-150 rounded-2xl bg-white space-y-3">
+                  <h3 className={`font-extrabold text-rose-600 uppercase tracking-wider flex items-center gap-1.5 transition-all ${largeText ? 'text-sm' : 'text-xs'}`}>
+                    <Icons.History />
+                    Checklist dos Superpoderes Diários
+                  </h3>
+                  <p className={`text-slate-400 font-medium leading-relaxed transition-all ${largeText ? 'text-xs' : 'text-[10px]'}`}>
+                    Marquem juntos as vossas conquistas saudáveis e divertidas de hoje:
+                  </p>
+                  
+                  <div className="grid grid-cols-2 gap-2.5">
+                    {kidsChecklist.map((item) => (
+                      <button
+                        key={item.id}
+                        onClick={() => toggleChecklist(item.id)}
+                        className="text-left flex items-start gap-2.5 p-3 bg-slate-50 border border-slate-200/60 rounded-xl hover:border-slate-300 transition"
+                      >
+                        <div className={`mt-0.5 w-4.5 h-4.5 rounded-md border flex items-center justify-center transition-all shrink-0 ${
+                          item.checked ? 'bg-indigo-600 border-indigo-600 text-white' : 'border-slate-300 bg-white'
+                        }`}>
+                          {item.checked && <Icons.Check />}
+                        </div>
+                        <span className={`font-semibold leading-tight ${item.checked ? 'text-slate-400 line-through' : 'text-slate-700'} ${largeText ? 'text-sm' : 'text-xs'}`}>
+                          {item.label}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Botão de Início */}
+                <button
+                  onClick={startExercise}
+                  className={`w-full py-4 bg-slate-950 hover:bg-slate-900 text-white rounded-2xl font-bold flex items-center justify-center gap-2 shadow-lg hover:scale-[1.01] transition-all ${largeText ? 'text-sm' : 'text-xs'}`}
+                >
+                  Carregar Escudo da Coragem
+                  <Icons.ChevronRight />
+                </button>
+              </div>
+            )}
+
+            {/* ETAPA 2: JOGO RESPIRATÓRIO ATIVO COM MONITOR DE ESTRELAS */}
+            {step === 'breathing' && (
+              <div className="py-2 flex flex-col items-center justify-center text-center space-y-6 animate-fade-in">
+                
+                <div className="space-y-1.5">
+                  <span className="bg-indigo-50 text-indigo-600 border border-indigo-100 text-[10px] font-bold px-3 py-1 rounded-full uppercase tracking-wider">
+                    Ritmo Parassimpático 3x6 Lúdico
+                  </span>
+                  <h2 className="text-base font-extrabold text-slate-900">Flor & Vela Protetora</h2>
+                  <p className="text-[10px] text-slate-500 max-w-sm mx-auto leading-relaxed">
+                    Inspire suavemente o perfume da florzinha (nariz) e depois sopre suavemente a velinha mágica (boca).
+                  </p>
+                </div>
+
+                {/* Monitor Espacial com Estrela Guia e Escudo Neon (Canvas Dinâmico) */}
+                <div className="w-full bg-slate-950 rounded-2xl p-4 border border-slate-800 shadow-inner flex flex-col gap-2">
+                  <div className="relative w-full h-40 rounded-lg overflow-hidden bg-slate-900/50">
+                    <canvas ref={canvasRef} className="w-full h-full block" />
+                  </div>
+                  
+                  <div className="flex justify-between items-center text-[10px] px-1 font-sans">
+                    <span className="text-slate-400 font-bold uppercase tracking-widest">Nível do Escudo:</span>
+                    <span className="text-emerald-400 font-extrabold flex items-center gap-1">
+                      <span className="animate-pulse"><Icons.Sparkles /></span>
+                      Energia Protetora: {currentCycle * 10}%
+                    </span>
+                  </div>
+                </div>
+
+                {/* Comando Central Lúdico */}
+                <div className="relative flex items-center justify-center w-full">
+                  <div className={`py-4 px-8 rounded-full flex flex-col items-center justify-center text-white relative z-10 transition-all duration-[3000ms] ${
+                    breathePhase === 'Inspira' ? 'bg-indigo-950 scale-110 shadow-lg shadow-indigo-950/35' :
+                    breathePhase === 'Solta' ? 'bg-sky-950 scale-95 shadow-none' : 'bg-slate-700 scale-100'
+                  }`}>
+                    <span className="text-[10px] font-bold uppercase tracking-widest text-slate-300">
+                      {breathePhase === 'Pausa' ? 'Respira Livre' : breathePhase === 'Inspira' ? '🌻 Cheira a Flor' : '🕯️ Sopra a Vela'}
+                    </span>
+                    <span className="text-3xl font-black mt-1">{breatheSeconds}s</span>
+                  </div>
+                </div>
+
+                {/* Instruções Dinâmicas por Baixo */}
+                <div className={`text-center font-semibold text-slate-600 px-4 min-h-[32px] ${largeText ? 'text-sm' : 'text-xs'}`}>
+                  {breathePhase === 'Inspira' && "1. Cheira o perfume da florzinha pelo nariz, bem fundo."}
+                  {breathePhase === 'Solta' && "2. Sopra a velinha mágica devagar pela boca."}
+                  {breathePhase === 'Pausa' && "Intervalo: respira naturalmente com a estrelinha."}
+                </div>
+
+                {/* Guia de Áudio Caixa */}
+                <div className="flex flex-col items-center gap-2 bg-slate-50 p-4 rounded-2xl border border-slate-150 w-full max-w-sm mx-auto shadow-sm">
+                  <div className="flex items-center justify-between w-full">
+                    <span className="text-[10px] font-bold uppercase text-slate-505">Carrilhão das Estrelas</span>
+                    
+                    <button 
+                      onClick={() => {
+                        setSoundEnabled(!soundEnabled);
+                        if (!soundEnabled) {
+                          setTimeout(() => playGuidedTone([392, 523], 0.2), 50);
+                        }
+                      }}
+                      type="button"
+                      className={`py-2 px-3.5 rounded-xl transition-all border flex items-center gap-1.5 text-[10px] font-bold ${
+                        soundEnabled 
+                          ? 'bg-indigo-600 text-white border-indigo-600 shadow-md shadow-indigo-600/10' 
+                          : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
+                      }`}
+                    >
+                      <Icons.Volume enabled={soundEnabled} />
+                      {soundEnabled ? "Sons Ligados" : "Ligar Carrilhão"}
+                    </button>
+                  </div>
+                  
+                  <div className="w-full flex items-center gap-2 border-t border-slate-200/60 pt-2.5 mt-1 text-[10px] text-indigo-600 font-semibold text-left">
+                    <span className="shrink-0"><Icons.Headphones /></span>
+                    <p className="leading-tight">
+                      Usar fones de ouvidos ou som do celular suave para ninar.
+                    </p>
+                  </div>
+                </div>
+
+                {/* Indicadores Visuais de Séries, Ciclos e Progresso */}
+                <div className="w-full max-w-sm space-y-3 pt-2">
+                  <div className="flex justify-between text-[11px] font-bold text-slate-700">
+                    <span className="uppercase tracking-wide">Série {currentSeries} de 3</span>
+                    <span className="uppercase tracking-wide">Sopro Mágico {currentCycle} de 10</span>
+                  </div>
+
+                  {/* 10 Círculos Físicos */}
+                  <div className="flex justify-between items-center px-1">
+                    {Array.from({ length: 10 }).map((_, idx) => {
+                      const isActive = idx + 1 === currentCycle && breathePhase !== 'Pausa';
+                      const isCompleted = idx + 1 < currentCycle || breathePhase === 'Pausa';
+                      return (
+                        <div 
+                          key={idx} 
+                          className={`w-4 h-4 rounded-full border transition-all duration-300 ${
+                            isActive ? 'bg-indigo-600 border-indigo-600 scale-125 shadow-sm' :
+                            isCompleted ? 'bg-indigo-600 border-indigo-600' :
+                            'bg-white border-slate-200'
+                          }`}
+                        />
+                      );
+                    })}
+                  </div>
+
+                  {/* Barra de Progresso Horizontal */}
+                  <div className="w-full bg-slate-100 h-1.5 rounded-full overflow-hidden">
+                    <div 
+                      className="bg-indigo-600 h-full transition-all duration-500"
+                      style={{ width: `${((currentCycle - 1 + (breathePhase === 'Solta' ? 0.5 : 0)) / 10) * 100}%` }}
+                    ></div>
+                  </div>
+                </div>
+
+                <button
+                  onClick={cancelExercise}
+                  className="text-xs text-red-500 font-extrabold hover:underline pt-2"
+                >
+                  Cancelar e Voltar ao Início
+                </button>
+              </div>
+            )}
+
+            {/* ETAPA 3: CONCLUSÃO DA SESSÃO */}
+            {step === 'complete' && (
+              <div className="py-4 text-center space-y-6 animate-fade-in relative">
+                
+                <div className="w-16 h-16 bg-emerald-50 text-emerald-500 rounded-full flex items-center justify-center mx-auto border border-emerald-100 shadow-inner">
+                  <Icons.Check />
+                </div>
+
+                <div className="space-y-1.5">
+                  <h2 className="text-base font-extrabold text-slate-900">
+                    Escudo 100% Carregado! 🛡️✨
+                  </h2>
+                  <p className="text-xs text-slate-500 max-w-xs mx-auto leading-relaxed">
+                    Parabéns! Recarregaste o teu Escudo da Coragem. Ele está ativo no teu peito para afastar as preocupações bobas do teu quarto. Estás 100% seguro para dormir uma soneca maravilhosa.
+                  </p>
+                </div>
+
+                {/* Frase Motivacional de Adilson para o dia da semana */}
+                <div className="border-l-4 border-indigo-500 bg-indigo-50/40 p-4 rounded-r-2xl max-w-sm mx-auto text-left border border-indigo-100/50">
+                  <p className="text-xs italic text-indigo-950 font-medium leading-relaxed">
+                    "{randomPhrase}"
+                  </p>
+                  <p className="text-[9px] font-bold text-indigo-900 mt-2 uppercase tracking-wide">
+                    — Psicólogo Adilson Cardoso de Oliveira • CRP 06/95868
+                  </p>
+                </div>
+
+                <div className="flex flex-col gap-2 w-full max-w-xs mx-auto">
+                  <button
+                    onClick={() => {
+                      setStep('welcome');
+                    }}
+                    className="w-full py-3.5 bg-indigo-900 hover:bg-indigo-950 text-white rounded-2xl font-bold text-xs transition"
+                  >
+                    Voltar ao Início
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* TABELA DE REGISTO QUINZENAL DE CONSTÂNCIA */}
+            <div className="p-5 border border-slate-150 rounded-2xl bg-white space-y-3">
+              <div className="flex justify-between items-center">
+                <h3 className="font-extrabold text-slate-900 flex items-center gap-1.5 text-xs font-sans">
+                  <Icons.History />
+                  Diário da Coragem (Últimas 15 Noites)
+                </h3>
+                <button
+                  onClick={resetDiary}
+                  className="text-[9px] font-bold text-red-500 hover:underline uppercase"
+                >
+                  Reiniciar
+                </button>
+              </div>
+
+              {/* Grid 15 Dias */}
+              <div className="grid grid-cols-5 gap-2">
+                {diaryDays.map((checked, index) => (
+                  <button
+                    key={index}
+                    onClick={() => toggleDiaryDay(index)}
+                    className={`p-2.5 rounded-xl border flex flex-col items-center justify-center transition-all ${
+                      checked 
+                        ? 'bg-indigo-50 border-indigo-300 text-indigo-900 font-bold shadow-inner' 
+                        : 'bg-slate-50 border-slate-200 text-slate-500 hover:border-slate-300'
+                    }`}
+                  >
+                    <span className="text-[10px] font-bold uppercase tracking-wider block">Noite{index + 1}</span>
+                    <div className={`w-3 h-3 rounded-full mt-1 border transition-all ${
+                      checked ? 'bg-indigo-600 border-indigo-600' : 'bg-white border-slate-300'
+                    }`}></div>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* BLINDAGEM ÉTICA E AVISO MÉDICO CONFORME CRP */}
+            <div className="p-4 bg-slate-50 border border-slate-200 rounded-2xl text-[10px] text-slate-500 leading-relaxed space-y-1">
+              <p className="font-extrabold uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
+                <Icons.ShieldAlert />
+                Aviso de Utilidade e Ética Profissional
+              </p>
+              <p>
+                Este aplicativo é uma ferramenta interativa e de caráter puramente educativo para apoio à higiene mental, descompressão e regulação emocional infantil. Os exercícios respiratórios propostos não configuram, substituem ou revogam o diagnóstico clínico, a avaliação laboratorial ou o acompanhamento médico, pediátrico ou psicoterapêutico especializado de caráter individual.
+              </p>
+            </div>
+
+          </div>
+
+          {/* RODAPÉ DO MINI-APP */}
+          <div className="bg-slate-50 p-4 border-t border-slate-100 flex flex-col sm:flex-row justify-between items-center gap-2 text-[9px] text-slate-450 font-bold text-center">
+            <span>© Protocolo Desliga Mente Kids - Todos os direitos reservados.</span>
+            <span>Psicólogo Adilson Cardoso de Oliveira • CRP 06/95868</span>
+          </div>
+
+        </div>
+      );
+    }
+
+    ReactDOM.render(<App />, document.getElementById('root'));
+  </script>
+</body>
+</html>
